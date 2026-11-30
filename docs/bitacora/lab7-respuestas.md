@@ -85,28 +85,28 @@ Evidencia: docs/bitacora/lab7/evidencia/casos/20261130T125059Z_C17_diagnosticar.
 2. ¿Qué hizo la evolución con el plan nuevo y por qué? ¿Qué queda pendiente para que no vuelva a pasar?
 
 ## Parte G · Incidente 1 · INC-606
-- **Síntoma (con números):**
-- **Playbook y pasos seguidos (herramientas y vistas):**
-- **Causa raíz:**
-- **Arreglo aplicado (órdenes exactas) y por qué ese:**
-- **Verificación (archivo de evidencia con todo OK):**
-- **Prevención (qué evitaría que se repita):**
+- **Síntoma (con números):** El ticket indicaba que la búsqueda por código postal volvía a ir lenta «como en el INC-604», aunque en producción seguía desplegada la V2. El plan era TABLE ACCESS FULL (plan 2571571058), el mismo que en C17 costaba unas 5.240 lecturas por búsqueda, según docs/bitacora/lab7/evidencia/casos/20261130T125316Z_C17_observar.txt.
+- **Playbook y pasos seguidos (herramientas y vistas):** Se siguió el playbook PB-2, «una consulta va lenta». Primero se ejecutó t6 indices PEDIDO, con evidencia en docs/bitacora/lab7/evidencia/herramientas/20261130T161555Z_t6-indices.txt. Después se ejecutó t6 top 5 gets t6_cp, que salió vacío porque nadie había ejecutado la búsqueda tras la rotura. Finalmente, se utilizó EXPLAIN PLAN en SQL*Plus, que confirmó el acceso por TABLE ACCESS FULL.
+- **Causa raíz:** El índice IX_T6_PED_CP estaba VALID, pero en estado INVISIBLE en la vista DBA_INDEXES, columna VISIBILITY. Por ese motivo, el optimizador lo ignoraba y la consulta volvía a hacer un recorrido completo de la tabla. La primera línea de la verificación lo confirmaba: «modo de rotura INVISIBLE».
+- **Arreglo aplicado (órdenes exactas) y por qué ese:** Se ejecutó ALTER INDEX t6.ix_t6_ped_cp VISIBLE, siguiendo el runbook RB-3. Fue el arreglo mínimo posible porque el índice ya estaba VALID, por lo que no hizo falta reconstruirlo. Después, EXPLAIN PLAN mostró INDEX RANGE SCAN con el plan 2982358210.
+- **Verificación (archivo de evidencia con todo OK):** Se comprobaron los cuatro puntos: el índice estaba VALID y VISIBLE, la V2 volvía a utilizar el índice y el coste bajó a 41 lecturas por búsqueda. Evidencia: docs/bitacora/lab7/evidencia/incidentes/20261130T161736Z_INC-606_verificar.txt.
+- **Prevención (qué evitaría que se repita):** Vigilar la visibilidad de los índices críticos, especialmente los que sostienen búsquedas frecuentes, y controlar quién puede ejecutar ALTER INDEX en producción. También conviene crear una alerta cuando un índice muy utilizado deja de aparecer en los planes de ejecución o deja de registrar lecturas, ya que puede indicar que se ha vuelto invisible aunque siga siendo válido.
 
 ## Parte G · Incidente 2 · INC-609
-- **Síntoma (con números):**
-- **Playbook y pasos seguidos (herramientas y vistas):**
-- **Causa raíz:**
-- **Arreglo aplicado (órdenes exactas) y por qué ese:**
-- **Verificación (archivo de evidencia con todo OK):**
-- **Prevención (qué evitaría que se repita):**
+- **Síntoma (con números):** El ticket de Finanzas indicaba que el informe de ventas por cliente, con GROUP BY id_cliente ORDER BY 3 DESC y ejecutado como T6_APP, tardaba el doble y escribía en TEMP. El DBA de noche decía que la PGA tenía margen.
+- **Playbook y pasos seguidos (herramientas y vistas):** Se siguió el playbook PB-4, «TEMP y memoria». Primero se ejecutó t6 memoria, con evidencia en docs/bitacora/lab7/evidencia/herramientas/20261130T161850Z_t6-memoria.txt. Se comprobó que pga_aggregate_target era de 512 MB, que había 406 MB asignados y que el asesor de la PGA mostraba un 100% de acierto, por lo que no faltaba memoria. Después, se consultó DBA_TRIGGERS filtrando por LOGON y apareció T6.TRG_SESION_APLICACION, ENABLED. A continuación, se vio su código mediante trigger_body.
+- **Causa raíz:** El disparador de logon, comentado como una «optimización de 2019», forzaba en cada sesión workarea_size_policy = MANUAL, sort_area_size de 64 KB y hash_area_size de 128 KB. El GROUP BY y el ORDER BY de un millón de pedidos no cabían en esas áreas de trabajo y se desbordaban a TEMP. La primera línea de la verificación lo confirmaba: «sort_area_size = 64 KB».
+- **Arreglo aplicado (órdenes exactas) y por qué ese:** Se ejecutó DROP TRIGGER t6.trg_sesion_aplicacion. Fue el arreglo mínimo porque eliminaba lo que anulaba la PGA automática sin tocar ningún parámetro de la instancia. Se comprobó con un COUNT en DBA_TRIGGERS, que dio 0. Subir pga_aggregate_target no lo habría arreglado: con la política MANUAL, la sesión ignora ese parámetro y solo utiliza sort_area_size y hash_area_size. Aunque la PGA fuera de 4 GB, cada sesión nueva seguiría con 64 KB, porque el disparador se lo vuelve a poner al conectarse.
+- **Verificación (archivo de evidencia con todo OK):** Se comprobaron los cuatro puntos: una sesión nueva de T6_APP trabaja con workarea_size_policy = AUTO, el informe no se desborda a TEMP (0 de una pasada y 0 de varias) y ningún disparador de logon activo cambia la memoria de T6_APP. Evidencia: docs/bitacora/lab7/evidencia/incidentes/20261130T162027Z_INC-609_verificar.txt.
+- **Prevención (qué evitaría que se repita):** Revisar los disparadores de logon en las auditorías y evitar fijar parámetros de memoria por sesión dentro del código. Cuando una operación escribe en TEMP, conviene mirar primero quién limita la memoria de la sesión antes de subir la PGA, como se hizo en C04.
 
 ## Parte G · Incidente 3 · INC-612
-- **Síntoma (con números):**
-- **Playbook y pasos seguidos (herramientas y vistas):**
-- **Causa raíz:**
-- **Arreglo aplicado (órdenes exactas) y por qué ese:**
-- **Verificación (archivo de evidencia con todo OK):**
-- **Prevención (qué evitaría que se repita):**
+- **Síntoma (con números):** El ticket de Seguridad web indicaba que la pantalla «¿Olvidaste tu contraseña?» tardaba casi un segundo con pocos usuarios y que la CPU subía. El día anterior, un compañero había borrado «los índices que nadie usaba». La consulta de la web era SELECT MAX(id_cliente) FROM t6.cliente WHERE UPPER(email) = UPPER(:correo). El plan anterior mostraba TABLE ACCESS FULL sobre las 100.000 filas de CLIENTE.
+- **Playbook y pasos seguidos (herramientas y vistas):** Se siguió el playbook PB-5, «análisis y CPU». Primero se ejecutó t6 indices CLIENTE, con evidencia en docs/bitacora/lab7/evidencia/herramientas/20261130T162207Z_t6-indices.txt. Solo existían IX_T6_CLI_EMAIL sobre EMAIL, IX_T6_CLI_CIUDAD y la clave primaria; no había ningún índice sobre UPPER(EMAIL). Después, se utilizó EXPLAIN PLAN en SQL*Plus, que mostró TABLE ACCESS FULL con filter(UPPER("EMAIL")=UPPER(:CORREO)).
+- **Causa raíz:** Se había borrado el índice basado en función. El índice normal sobre EMAIL no servía porque la consulta aplica UPPER a la columna, igual que ocurría con TO_NUMBER en C07. Por eso, Oracle tenía que calcular UPPER en las 100.000 filas de CLIENTE en cada búsqueda, lo que explicaba la subida de CPU. DBA_INDEX_USAGE solo registraba uso de la clave primaria: la pantalla de recuperar contraseña se usa poco y el índice parecía no utilizado.
+- **Arreglo aplicado (órdenes exactas) y por qué ese:** Se siguió el runbook RB-3 y se actuó con red. Primero se creó el índice con CREATE INDEX t6.ix_t6_cli_email_upper ON t6.cliente (UPPER(email)) INVISIBLE ONLINE TABLESPACE tbs_t6. Después, se ejecutó ALTER SESSION SET optimizer_use_invisible_indexes = TRUE para probarlo solo en la sesión: el predicado pasó de filter a access(UPPER("EMAIL")=UPPER(:CORREO)) con INDEX RANGE SCAN. Finalmente, se ejecutó ALTER INDEX t6.ix_t6_cli_email_upper VISIBLE. Así, nadie cambia de plan hasta que la prueba sale bien.
+- **Verificación (archivo de evidencia con todo OK):** Se comprobaron los cuatro puntos: CLIENTE tiene un índice basado en función, la búsqueda por correo va por índice y no recorre CLIENTE entera, y el coste bajó a 358 lecturas por búsqueda con el correo de prueba Cliente29385@TiendaSur.es. Evidencia: docs/bitacora/lab7/evidencia/incidentes/20261130T162355Z_INC-612_verificar.txt.
+- **Prevención (qué evitaría que se repita):** Antes de borrar un índice, ponerlo INVISIBLE durante una temporada. Si algo empeora, se puede volver atrás enseguida con VISIBLE, sin tener que reconstruirlo. También conviene vigilar DBA_INDEX_USAGE durante semanas, no solo unos días, porque las pantallas poco utilizadas pueden no aparecer en un periodo corto. Como en C23, hay que hacer un inventario antes de tocar.
 
 ## Parte H · Reflexión
 1. De todo el laboratorio, ¿qué cambio dio más mejora por menos riesgo? Justifícalo con tus números.

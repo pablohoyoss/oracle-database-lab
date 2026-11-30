@@ -21,16 +21,16 @@ CÓMO SE RELLENA (léelo y borra este comentario si quieres; el script de evalua
 
 
 ## Entrada 1
-- **Herramienta: Claude** 
+- **Herramienta:** Claude
 - **Prompt (literal, copiado tal cual):**
 ```text
-A partir de la guía del Lab 7, prepara una página con todos los comandos que aparecen en ella, organizados por partes (A-H), para poder copiarlos individualmente y acompañados de una breve descripción que explique la función de cada uno, facilitando así su comprensión y consulta.
+Página HTML con los comandos de la guía organizados por partes y acompañados de una breve descripción de cada uno.
 ```
 - **Código recibido (el fragmento, o la ruta del archivo donde está):**
-```sql
+```text
 Una página con las órdenes de la guía del Lab 7 organizadas por partes, con una breve explicación de cada comando.
 ```
-- **Dónde lo usé (parte, script o pregunta):Partes A a H** 
-- **Propósito (para qué lo necesitaba):Tener todos los comandos de la práctica organizados en un mismo sitio, agilizar su consulta durante el laboratorio y conservarlos para poder revisarlos y utilizarlos como referencia una vez finalizada la práctica.** 
-- **Qué hace (con mis palabras; línea a línea si es SQL corto):Recopila y organiza los comandos de la guía en una página, permitiendo consultarlos y copiarlos individualmente, además de entender mejor para qué sirve cada uno gracias a sus breves descripciones.** 
-- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):docs/bitacora/lab7/evidencia/** 
+- **Dónde lo usé (parte, script o pregunta):** Partes A a H
+- **Propósito (para qué lo necesitaba):** Tener todos los comandos de la práctica organizados en un mismo sitio, agilizar su consulta durante el laboratorio y conservarlos para poder revisarlos y utilizarlos como referencia una vez finalizada la práctica.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Recopila y organiza los comandos de la guía en una página, permitiendo consultarlos y copiarlos individualmente, además de entender mejor para qué sirve cada uno gracias a sus breves descripciones.
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):** docs/bitacora/lab7/evidencia/

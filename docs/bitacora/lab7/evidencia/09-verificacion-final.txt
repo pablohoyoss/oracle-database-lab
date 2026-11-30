@@ -1,5 +1,5 @@
-== EVIDENCIA alumno=E035 hora=2026-11-30T19:10:07Z origen=09-verificacion-final
-== EVIDENCIA contenedor=bb8fccc8399e dbid=1509902213 arranque=2026-11-30T18:45:31 scn=10537687
+== EVIDENCIA alumno=E035 hora=2026-11-30T19:27:23Z origen=09-verificacion-final
+== EVIDENCIA contenedor=bb8fccc8399e dbid=1509902213 arranque=2026-11-30T18:45:31 scn=10541525
 == Parte A · Punto de partida ==
   [OK]    copia backups/20261129T184025Z_lab7-inicio íntegra
   [OK]    CDB abierta y en ARCHIVELOG (herencia del Lab 5) (READWRITE/ARCHIVELOG)
@@ -37,7 +37,7 @@
   [OK]    ningún archivo de la base ni traza en Git
   [OK]    login.sql con tu código (prompt de SQLcl)
   [OK]    código de alumno E035 en config/.env
-  [OK]    docs/bitacora/lab7-ia.md con 1 entrada(s) declarada(s)
+  [OK]    docs/bitacora/lab7-ia.md con 2 entrada(s) declarada(s)
   [OK]    primera línea: «He leído la política de uso de IA de la asignatura.»
   [OK]    ningún archivo de agente de IA (.claude/, CLAUDE.md, AGENTS.md, .cursor/…)
   [OK]    ningún commit con firma o coautor de IA (lab6-final..HEAD)

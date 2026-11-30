@@ -110,4 +110,7 @@ Evidencia: docs/bitacora/lab7/evidencia/casos/20261130T125059Z_C17_diagnosticar.
 
 ## Parte H · Reflexión
 1. De todo el laboratorio, ¿qué cambio dio más mejora por menos riesgo? Justifícalo con tus números.
+El cambio que dio más mejora por menos riesgo fue el de C17 y C07: pasar el parámetro de la búsqueda por código postal de NUMBER a VARCHAR2 en la V2. Con la misma carga, las lecturas por búsqueda bajaron de 5.240 a 3, la latencia p95 pasó de 66,8 ms a 0,3 ms y la capacidad pasó de 4.001 a 34.397 búsquedas, es decir, se multiplicó por más de ocho. Además, fue un cambio muy pequeño en la aplicación y no hizo falta tocar índices, estadísticas ni parámetros de la base de datos. Frente a esto, publicar estadísticas nuevas sin red, como se ve en C13, puede cambiar de golpe los planes de toda la aplicación; por eso conviene recogerlas como pendientes, probarlas y solo publicarlas si la mejora está comprobada.
+Evidencia: docs/bitacora/lab7/evidencia/casos/20261130T161034Z_C17_validar.txt y docs/bitacora/lab7/evidencia/casos/20261130T125316Z_C17_observar.txt.
 2. Un caso no evaluable (sin ★) que hayas hecho y qué aprendiste de él (opcional, cuenta para la certificación).
+No realicé ningún caso no evaluable.

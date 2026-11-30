@@ -1,0 +1,6 @@
+== EVIDENCIA alumno=E035 hora=2026-11-30T16:21:05Z origen=t6/indices
+== EVIDENCIA contenedor=bb8fccc8399e dbid=1509902213 arranque=2026-11-30T16:07:41 scn=10470112
+== 1 · Índices de T6.TABLA ==
+== 2 · Redundancia: índices cuyas columnas son el principio de otro índice ==
+== 3 · Uso registrado (DBA_INDEX_USAGE) ==
+== 4 · Selectividad de cada columna (1/distintos) ==

@@ -1,5 +1,5 @@
-== EVIDENCIA alumno=E035 hora=2026-11-30T17:26:11Z origen=09-verificacion-final
-== EVIDENCIA contenedor=bb8fccc8399e dbid=1509902213 arranque=2026-11-30T16:07:41 scn=10477492
+== EVIDENCIA alumno=E035 hora=2026-11-30T19:10:07Z origen=09-verificacion-final
+== EVIDENCIA contenedor=bb8fccc8399e dbid=1509902213 arranque=2026-11-30T18:45:31 scn=10537687
 == Parte A · Punto de partida ==
   [OK]    copia backups/20261129T184025Z_lab7-inicio íntegra
   [OK]    CDB abierta y en ARCHIVELOG (herencia del Lab 5) (READWRITE/ARCHIVELOG)
@@ -10,19 +10,19 @@
   [OK]    kit: scripts/t6/instalar.sh
   [OK]    kit: scripts/t6/casos.tsv
   [OK]    banco T6 (esquemas T6 y T6_APP) (2)
-  [OK]    FRA al 33 %
+  [OK]    FRA al 11 %
 == Partes B a F · Los 10 casos ★ (seis fases cada uno y validar sin FALLO) ==
   [OK]    C01: seis fases y validación correcta (3 OK)
   [OK]    C03: seis fases y validación correcta (3 OK)
   [OK]    C04: seis fases y validación correcta (4 OK)
   [OK]    C07: seis fases y validación correcta (3 OK)
-  [FALLO] C08: la última validación tiene FALLO (20261130T123730Z_C08_validar.txt)  -> repasa caso C08 solucionar y caso C08 validar
+  [OK]    C08: seis fases y validación correcta (3 OK)
   [OK]    C12: seis fases y validación correcta (3 OK)
   [OK]    C13: seis fases y validación correcta (4 OK)
-  [FALLO] C14: la última validación tiene FALLO (20261130T124445Z_C14_validar.txt)  -> repasa caso C14 solucionar y caso C14 validar
+  [OK]    C14: seis fases y validación correcta (3 OK)
   [OK]    C17: seis fases y validación correcta (5 OK)
-  [FALLO] C18: la última validación tiene FALLO (20261130T161242Z_C18_validar.txt)  -> repasa caso C18 solucionar y caso C18 validar
-  [OK]    línea base registrada en T6.LINEA_BASE (4 medidas)
+  [OK]    C18: seis fases y validación correcta (4 OK)
+  [OK]    línea base registrada en T6.LINEA_BASE (3 medidas)
 == Parte G · Tus tres incidentes ==
   [OK]    INC-606: roto y arreglado (4 OK, 20261130T161736Z_INC-606_verificar.txt)
   [OK]    INC-609: roto y arreglado (4 OK, 20261130T162027Z_INC-609_verificar.txt)
@@ -42,6 +42,6 @@
   [OK]    ningún archivo de agente de IA (.claude/, CLAUDE.md, AGENTS.md, .cursor/…)
   [OK]    ningún commit con firma o coautor de IA (lab6-final..HEAD)
   [OK]    respuestas sin marcas de texto generado
-  [OK]    86 evidencias con tu cabecera (E035) y una sola base de datos
+  [OK]    124 evidencias con tu cabecera (E035) y una sola base de datos
 
-RESULTADO: 3 FALLO(S). Corrige antes de abrir el PR.
+RESULTADO: TODO OK. Lab 7 listo para entregar.

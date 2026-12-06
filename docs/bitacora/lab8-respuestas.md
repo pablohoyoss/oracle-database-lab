@@ -110,21 +110,32 @@ Según 20261206T131625Z_C15_provocar.txt y 20261206T131628Z_C15_entender.txt, an
 2. Redo generado por la carga en la tabla temporal con TEMP_UNDO_ENABLED = FALSE y = TRUE. Al cambiar UNDO_TABLESPACE, ¿qué estado tenían los segmentos del undo antiguo y del nuevo?
 Al cargar las 20 000 filas en la tabla temporal (20261206T131634Z_C15_diagnosticar.txt, bloque 2), con TEMP_UNDO_ENABLED = FALSE se generaron 124 816 bytes de redo, mientras que con TEMP_UNDO_ENABLED = TRUE bajó a solo 280 bytes; esto ocurre porque con FALSE el undo de la tabla temporal se escribe en el tablespace de undo normal (UNDOTBS1), que sí genera redo, y con TRUE se desvía al tablespace temporal (TEMP), ahorrando redo y E/S en disco. Por otro lado, al cambiar UNDO_TABLESPACE en caliente (bloque 3), el tablespace antiguo UNDOTBS1 quedó con sus 10 segmentos en estado OFFLINE y el nuevo UNDO_L8B pasó a tener sus 10 segmentos ONLINE (solo puede haber un undo activo por PDB); en nuestra prueba UNDOTBS1 pasó directamente a OFFLINE y no a PENDING OFFLINE porque en ese instante no había transacciones activas usándolo, estado intermedio que sí habría aparecido si hubiera quedado alguna transacción sin confirmar impidiendo borrar el tablespace antiguo hasta su cierre.
 
-## Parte D · Incidente 1 · INC-8NN
-- **Síntoma (con números):**
-- **Pasos del PB-8 seguidos (herramientas y vistas):**
-- **Causa raíz:**
-- **Arreglo aplicado (órdenes exactas) y por qué ese:**
-- **Verificación (archivo de evidencia con todo OK):**
-- **Prevención (qué evitaría que se repita) y qué precio aceptas:**
+## Parte D · Incidente 1 · INC-803
+- **Síntoma (con números):** La baja de la cuenta 10135 (con 0 movimientos) se quedaba colgada sin terminar ni devolver ningún error. En la primera verificación (20261206T132006Z_INC-803_verificar.txt) saltaron 3 FALLOS: faltaba el índice, había 1 sesión bloqueada esperando y la cuenta 10135 seguía sin borrarse.
+- **Pasos del PB-8 seguidos (herramientas y vistas):** Clasifiqué el síntoma («no termina, sin error») en el apartado A (alguien espera) y revisé t8 bloqueos, viendo que la sesión 61 (bajas, ACTIVE, 39 s) esperaba en enq: TX - row lock contention sobre MOVIMIENTO a la sesión 181 (cafeteria, INACTIVE, 42 s). Con t8 locks MOVIMIENTO comprobé que la 181 retenía el bloqueo TX en modo X(6) con BLOCK = 1 y TM RX(3) sobre MOVIMIENTO, y finalmente t8 fk U8 confirmó que FK_MOV_CUENTA no tenía índice.
+- **Causa raíz:** La clave ajena MOVIMIENTO.ID_CUENTA carecía de índice, por lo que para asegurar que la cuenta 10135 no tenía hijos el DELETE tenía que esperar a que cerrara cualquier transacción abierta en MOVIMIENTO (el INSERT de la cafetería en otra cuenta). Que la espera apuntara a una tabla donde la baja no tocaba ninguna fila era la firma exacta de este problema.
+- **Arreglo aplicado (órdenes exactas) y por qué ese:** Ejecuté en orden t8 matar 181, comprobé t8 bloqueos vacío y lancé CREATE INDEX u8.ix_movimiento_id_cuenta ON u8.movimiento (id_cuenta) ONLINE; (0,50 s). Primero hubo que cortar la cafetería porque ONLINE espera a las transacciones ya abiertas, lo que además liberó la baja para que completara sola su DELETE y su COMMIT sin tener que borrar la cuenta a mano; se creó con ONLINE para no frenar los INSERT nuevos en horario de oficina, y no bastaba solo con matar la sesión porque el problema se habría repetido con cualquier otra escritura concurrente.
+- **Verificación (archivo de evidencia con todo OK):** Ejecuté la comprobación final registrada en 20261206T132304Z_INC-803_verificar.txt, obteniendo 4 OK: el índice creado, 0 sesiones esperando y la cuenta 10135 borrada correctamente.
+- **Prevención (qué evitaría que se repita) y qué precio aceptas:** Como regla preventiva hay que indexar toda clave ajena cuya tabla padre reciba DELETE o UPDATE de su clave (dejando a valorar CUENTA.ID_CLIENTE, que también salía sin índice en t8 fk). El precio asumido es el espacio extra en disco y una mínima penalización en los INSERT y UPDATE de MOVIMIENTO al mantener el índice, algo totalmente rentable frente a estos bloqueos; además, hay que avisar a la cafetería para que repita el cobro que se deshizo al matar su sesión.
 
-## Parte D · Incidente 2 · INC-8NN
-- **Síntoma (con números):**
-- **Pasos del PB-8 seguidos (herramientas y vistas):**
-- **Causa raíz:**
-- **Arreglo aplicado (órdenes exactas) y por qué ese:**
-- **Verificación (archivo de evidencia con todo OK):**
-- **Prevención (qué evitaría que se repita) y qué precio aceptas:**
+## Parte D · Incidente 2 · INC-808
+- **Síntoma (con números):** La vista V_CAMPANA devolvía 0 filas sin arrojar ningún error desde que se insertó una fila nueva en SEGMENTO_VETADO, cuando la primera verificación (20261206T132653Z_INC-808_verificar.txt) esperaba 600 clientes.
+- **Pasos del PB-8 seguidos (herramientas y vistas):** Clasifiqué el síntoma («resultado incorrecto, sin error») en el apartado D (anomalía o NULL) revisando código y datos en lugar de bloqueos: al consultar SEGMENTO_VETADO vi el valor ESTANDAR junto a una fila NULL, DBA_VIEWS mostró que la vista filtraba con segmento NOT IN (SELECT segmento FROM u8.segmento_vetado) y el recuento de CLIENTE por segmento dio 200 NULL, 1200 ESTANDAR y 600 PREMIUM.
+- **Causa raíz:** La cláusula NOT IN con un NULL en la subconsulta aplica lógica de tres valores y equivale a segmento <> 'ESTANDAR' AND segmento <> NULL; como cualquier comparación con NULL devuelve UNKNOWN y TRUE AND UNKNOWN resulta UNKNOWN, el WHERE descarta todas las filas sin excepción y deja la vista vacía.
+- **Arreglo aplicado (órdenes exactas) y por qué ese:** Se reescribió la vista sustituyendo NOT IN por NOT EXISTS con filtro explícito de nulos, manteniendo el NULL de SEGMENTO_VETADO intacto porque pertenece a Marketing y no se deben alterar sus datos:
+
+CREATE OR REPLACE VIEW u8.v_campana AS
+SELECT c.id_cliente, c.nombre
+FROM u8.cliente c
+WHERE c.segmento IS NOT NULL
+  AND NOT EXISTS (
+    SELECT 1
+    FROM u8.segmento_vetado v
+    WHERE v.segmento = c.segmento
+  );
+Usar NOT EXISTS compara fila a fila buscando igualdad exacta (donde el NULL nunca coincide ni contamina el resultado con UNKNOWN), mientras que c.segmento IS NOT NULL evita que se cuelen los 200 clientes sin segmento (que habrían sumado 800) cumpliendo el requisito de Marketing.
+- **Verificación (archivo de evidencia con todo OK):** Ejecuté la verificación final registrada en 20261206T132847Z_INC-808_verificar.txt, obteniendo 3 OK: el registro del incidente roto, los 600 clientes PREMIUM devueltos correctamente y la fila NULL conservada en SEGMENTO_VETADO.
+- **Prevención (qué evitaría que se repita) y qué precio aceptas:** Como regla de desarrollo hay que evitar NOT IN sobre subconsultas que puedan devolver nulos, sustituyéndolo por NOT EXISTS (o filtrando IS NOT NULL dentro de la subconsulta si el modelo no admite restricción NOT NULL). El precio aceptado es el esfuerzo de auditar las consultas existentes y asumir que NOT EXISTS es algo menos directo de leer, un coste mínimo frente a dejar una campaña vacía de forma silenciosa.
 
 ## Parte E · Reflexión
 1. De los once casos ★, ¿cuál se parece más a algo que hayas visto en una aplicación real o en tus prácticas? ¿Qué harías distinto ahora?

@@ -1,0 +1,7 @@
+== EVIDENCIA alumno=E035 hora=2026-12-06T13:23:04Z origen=t8/INC-803_verificar
+== EVIDENCIA contenedor=bb8fccc8399e dbid=1509902213 arranque=2026-12-06T13:13:00 scn=11586314
+== INC-803 · verificar · alumno E035 · semilla 35
+OK    Incidente INC-803 roto para E035 (semilla 35) el 2026-12-06 13:20 · baja de la cuenta 10135
+OK    índice que empieza por MOVIMIENTO.ID_CUENTA (la FK) (1)
+OK    sesiones esperando (enq: TX o TM) (0)
+OK    la cuenta 10135 está dada de baja (borrada) (0)

@@ -1,0 +1,6 @@
+== EVIDENCIA alumno=E035 hora=2026-12-06T13:26:53Z origen=t8/INC-808_verificar
+== EVIDENCIA contenedor=bb8fccc8399e dbid=1509902213 arranque=2026-12-06T13:13:00 scn=11586516
+== INC-808 · verificar · alumno E035 · semilla 35
+OK    Incidente INC-808 roto para E035 (semilla 35) el 2026-12-06 13:26 · segmento vetado ESTANDAR
+FALLO clientes de la campaña (con segmento y no vetado): hay '0', se esperaba '600'
+OK    la lista de vetados sigue teniendo su NULL (no se arregla borrando datos) (1)

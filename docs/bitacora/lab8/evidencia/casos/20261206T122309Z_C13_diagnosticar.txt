@@ -1,0 +1,90 @@
+== EVIDENCIA alumno=E035 hora=2026-12-06T12:23:10Z origen=t8/C13_diagnosticar
+== EVIDENCIA contenedor=bb8fccc8399e dbid=1509902213 arranque=2026-12-06T12:13:50 scn=10570126
+
+==================== C13 · diagnosticar · 1) ROLLBACK TO SAVEPOINT deshace solo lo posterior y la transacción SIGUE abierta ====================
+  0.9  S1  | SQL> UPDATE cuenta SET saldo = saldo - 100 WHERE id_cuenta = 501;
+  0.9  S1  | 1 row updated.
+  0.9  S1  | SQL> SAVEPOINT antes_destino;
+  0.9  S1  | Savepoint created.
+  0.9  S1  | SQL> UPDATE cuenta SET saldo = saldo + 100 WHERE id_cuenta = 502;
+  1.0  S1  | 1 row updated.
+  1.0  S1  | SQL> ROLLBACK TO SAVEPOINT antes_destino;
+  1.0  S1  | Rollback complete.
+  1.0  S1  | SQL> SELECT id_cuenta, saldo FROM cuenta WHERE id_cuenta IN (501, 502) ORDER BY id_cuenta;
+  1.0  S1  |  ID_CUENTA      SALDO
+  1.0  S1  | ---------- ----------
+  1.0  S1  |        501        900
+  1.0  S1  |        502       1000
+  1.0  S1  | 2 rows selected.
+  1.0  S1  | SQL> COLUMN transaccion_abierta FORMAT A20
+  1.1  S1  | SQL> SELECT NVL(DBMS_TRANSACTION.LOCAL_TRANSACTION_ID, '(ninguna)') AS transaccion_abierta FROM dual;
+  1.1  S1  | TRANSACCION_ABIERTA
+  1.1  S1  | --------------------
+  1.1  S1  | 9.30.846
+  1.1  S1  | 1 row selected.
+  1.1  S1  | SQL> ROLLBACK;
+  1.1  S1  | Rollback complete.
+
+==================== C13 · diagnosticar · 2) ROLLBACK TO suelta el bloqueo de la 502, pero quien YA esperaba sigue esperando ====================
+  1.7  S1  | SQL> UPDATE cuenta SET saldo = saldo - 100 WHERE id_cuenta = 501;
+  1.7  S1  | 1 row updated.
+  1.7  S1  | SQL> SAVEPOINT antes_destino;
+  1.7  S1  | Savepoint created.
+  1.7  S1  | SQL> UPDATE cuenta SET saldo = saldo + 100 WHERE id_cuenta = 502;
+  1.7  S1  | 1 row updated.
+  1.7  S1  | SQL> EXEC DBMS_SESSION.SLEEP(3)
+  3.0  S2  | SQL> UPDATE cuenta SET saldo = saldo + 1 WHERE id_cuenta = 502;
+  4.7  S1  | PL/SQL procedure successfully completed.
+  4.7  S1  | SQL> ROLLBACK TO SAVEPOINT antes_destino;
+  4.7  S1  | Rollback complete.
+  4.7  S1  | SQL> EXEC DBMS_SESSION.SLEEP(7)
+  7.7  DBA | SQL> -- tras el ROLLBACK TO de S1 (segundo 4): ¿quién sigue esperando y a quién?
+  7.8  DBA | SQL> SELECT sid, event, blocking_session AS bloqueador FROM v$session
+  7.8  DBA |   2  WHERE  username = 'U8' AND event LIKE 'enq: TX%';
+  7.8  DBA |        SID EVENT                            BLOQUEADOR
+  7.8  DBA | ---------- -------------------------------- ----------
+  7.8  DBA |         56 enq: TX - row lock contention           176
+  7.8  DBA | 1 row selected.
+  8.4  S3  | SQL> -- una sesión NUEVA sí puede tomar la fila 502 al instante
+  8.4  S3  | SQL> SELECT id_cuenta FROM cuenta WHERE id_cuenta = 502 FOR UPDATE NOWAIT;
+  8.4  S3  |  ID_CUENTA
+  8.4  S3  | ----------
+  8.4  S3  |        502
+  8.5  S3  | 1 row selected.
+  8.5  S3  | SQL> ROLLBACK;
+  8.5  S3  | Rollback complete.
+ 11.7  S1  | PL/SQL procedure successfully completed.
+ 11.7  S2  | 1 row updated.
+ 11.7  S1  | SQL> ROLLBACK;
+ 11.7  S2  | SQL> ROLLBACK;
+ 11.7  S1  | Rollback complete.
+ 11.8  S2  | Rollback complete.
+
+==================== C13 · diagnosticar · 3) LOCK TABLE: el UPDATE tiene la tabla en modo RX(3); SHARE choca, ROW SHARE convive ====================
+ 12.4  S1  | SQL> UPDATE cuenta SET saldo = saldo - 1 WHERE id_cuenta = 501;
+ 12.4  S1  | 1 row updated.
+ 12.4  S1  | SQL> EXEC DBMS_SESSION.SLEEP(4)
+ 13.6  DBA | SQL> COLUMN tabla FORMAT A8
+ 13.6  DBA | SQL> COLUMN lmode FORMAT A6
+ 13.6  DBA | SQL> SELECT l.sid, o.object_name AS tabla,
+ 13.6  DBA |   2         DECODE(l.lmode, 2, 'RS(2)', 3, 'RX(3)', 4, 'S(4)', 5, 'SRX(5)', 6, 'X(6)', l.lmode) AS lmode
+ 13.6  DBA |   3  FROM   v$lock l JOIN dba_objects o ON o.object_id = l.id1
+ 13.6  DBA |   4  WHERE  l.type = 'TM' AND o.owner = 'U8' AND o.object_name = 'CUENTA';
+ 13.8  DBA |        SID TABLA    LMODE
+ 13.8  DBA | ---------- -------- ------
+ 13.8  DBA |        176 CUENTA   RX(3)
+ 13.9  DBA | 1 row selected.
+ 14.4  S3  | SQL> LOCK TABLE cuenta IN SHARE MODE NOWAIT;
+ 14.4  S3  | LOCK TABLE cuenta IN SHARE MODE NOWAIT
+ 14.4  S3  | *
+ 14.4  S3  | ERROR at line 1:
+ 14.4  S3  | ORA-00054: Failed to acquire a lock (Type: "TM", Name: "DML", Description: "Synchronizes accesses to an object") because it is
+ 14.5  S3  | currently held by another session. The resource being locked can be identified by 74571 ("Table") and 0 ("operation")
+ 14.5  S3  | Help: https://docs.oracle.com/error-help/db/ora-00054/
+ 14.5  S3  | SQL> LOCK TABLE cuenta IN ROW SHARE MODE NOWAIT;
+ 14.5  S3  | Table(s) Locked.
+ 14.5  S3  | SQL> ROLLBACK;
+ 14.5  S3  | Rollback complete.
+ 16.4  S1  | PL/SQL procedure successfully completed.
+ 16.4  S1  | SQL> ROLLBACK;
+ 16.4  S1  | Rollback complete.

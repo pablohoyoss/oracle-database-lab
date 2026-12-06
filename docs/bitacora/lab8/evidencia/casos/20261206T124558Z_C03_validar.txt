@@ -1,0 +1,8 @@
+== EVIDENCIA alumno=E035 hora=2026-12-06T12:45:59Z origen=t8/C03_validar
+== EVIDENCIA contenedor=bb8fccc8399e dbid=1509902213 arranque=2026-12-06T12:13:50 scn=10575681
+
+==================== C03 · validar · la misma situación con la FK indexada ====================
+OK    índice que empieza por MOVIMIENTO.ID_CUENTA (1)
+  6.3  APP | Elapsed: 00:00:00.01
+OK    el DELETE de la cuenta sin hijos termina al instante con un INSERT abierto en la hija
+OK    sesiones esperando un bloqueo TM o TX (0)
